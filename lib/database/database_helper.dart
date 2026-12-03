@@ -164,4 +164,18 @@ Future<int> updateEstadoEntrega(int id, String nuevoEstado, {String? editadoPor}
       whereArgs: [id],
     );
   }
+
+  Future<void> sincronizarDesdeNube(List<Order> pedidosNube) async {
+    final db = await instance.database;
+    await db.transaction((txn) async {
+      await txn.delete('pedidos');
+      for (final pedido in pedidosNube) {
+        await txn.insert(
+          'pedidos',
+          pedido.toMap(),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+    });
+  }
 }

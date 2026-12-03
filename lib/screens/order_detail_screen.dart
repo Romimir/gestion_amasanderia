@@ -19,6 +19,7 @@ class OrderDetailScreen extends StatefulWidget {
 
 class _OrderDetailScreenState extends State<OrderDetailScreen> {
   late Order _pedido;
+  String _estadoPagoSeleccionado = 'Por pagar';
   String _estadoEntregaSeleccionado = 'Por retirar';
   bool _huboCambios = false;
   bool _procesando = false;
@@ -28,6 +29,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   void initState() {
     super.initState();
     _pedido = widget.pedido;
+    _estadoPagoSeleccionado = _pedido.estadoPago;
     _estadoEntregaSeleccionado = _pedido.estadoEntrega;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _verificarVencimientoAutomatico();
@@ -144,6 +146,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   Future<void> _mostrarVentanaEstadoEntrega(
     String nuevoEstado,
+    String estadoPagoActual,
     Color moradoPrincipal,
   ) async {
     late final IconData icono;
@@ -152,7 +155,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     late final String mensaje;
 
     if (nuevoEstado == 'Retirado') {
-      if (_pedido.estadoPago == 'Por pagar') {
+      if (estadoPagoActual == 'Por pagar') {
         icono = Icons.payments_outlined;
         colorIcono = Colors.black87;
         titulo = 'Pago pendiente';
@@ -230,16 +233,19 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     if (actualizado != null && mounted) {
       setState(() {
         _pedido = actualizado;
+        _estadoPagoSeleccionado = actualizado.estadoPago;
         _estadoEntregaSeleccionado = actualizado.estadoEntrega;
         _huboCambios = true;
       });
     }
   }
 
-  Future<void> _guardarEstadoEntrega(Color moradoPrincipal) async {
-    if (_procesando ||
-        _pedido.id == null ||
-        _estadoEntregaSeleccionado == _pedido.estadoEntrega) {
+  Future<void> _guardarCambiosEstado(Color moradoPrincipal) async {
+    final bool cambioPago = _estadoPagoSeleccionado != _pedido.estadoPago;
+    final bool cambioEntrega =
+        _estadoEntregaSeleccionado != _pedido.estadoEntrega;
+
+    if (_procesando || _pedido.id == null || (!cambioPago && !cambioEntrega)) {
       return;
     }
 
@@ -248,30 +254,36 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     setState(() => _procesando = true);
 
     try {
-      await viewModel.actualizarEstado(
+      await viewModel.actualizarEstadosPedido(
         _pedido.id!,
-        _estadoEntregaSeleccionado,
+        estadoPago: _estadoPagoSeleccionado,
+        estadoEntrega: _estadoEntregaSeleccionado,
         editadoPor: empleadoActual,
       );
 
       if (!mounted) return;
       setState(() {
         _pedido = _pedido.copyWith(
+          estadoPago: _estadoPagoSeleccionado,
           estadoEntrega: _estadoEntregaSeleccionado,
           editadoPor: empleadoActual,
         );
         _huboCambios = true;
         _procesando = false;
       });
-      await _mostrarVentanaEstadoEntrega(
-        _estadoEntregaSeleccionado,
-        moradoPrincipal,
-      );
+
+      if (cambioEntrega) {
+        await _mostrarVentanaEstadoEntrega(
+          _estadoEntregaSeleccionado,
+          _estadoPagoSeleccionado,
+          moradoPrincipal,
+        );
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() => _procesando = false);
       _mostrarNotificacionSuperior(
-        'No se pudo actualizar el estado de entrega.',
+        'No se pudieron guardar los cambios.',
         icono: Icons.error_outline,
       );
     }
@@ -373,31 +385,40 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
   }
 
-  Widget _buildOpcionPagoSoloLectura(
+  Widget _buildBotonPago(
     String etiqueta,
+    IconData icono,
     Color moradoPrincipal,
   ) {
-    final bool seleccionado = _pedido.estadoPago == etiqueta;
+    final bool seleccionado = _estadoPagoSeleccionado == etiqueta;
 
     return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: BoxDecoration(
-          color: seleccionado ? moradoPrincipal : Colors.grey.shade100,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: seleccionado ? moradoPrincipal : Colors.grey.shade300,
-            width: seleccionado ? 1.5 : 1,
+      child: OutlinedButton.icon(
+        onPressed: _procesando
+            ? null
+            : () {
+                setState(() {
+                  _estadoPagoSeleccionado = etiqueta;
+                });
+              },
+        icon: Icon(icono, size: 18),
+        label: Text(
+          etiqueta,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
           ),
         ),
-        child: Center(
-          child: Text(
-            etiqueta,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              color: seleccionado ? Colors.white : Colors.grey.shade500,
-            ),
+        style: OutlinedButton.styleFrom(
+          backgroundColor: seleccionado ? moradoPrincipal : Colors.white,
+          foregroundColor: seleccionado ? Colors.white : Colors.black87,
+          side: BorderSide(
+            color: seleccionado ? moradoPrincipal : Colors.grey.shade400,
+            width: seleccionado ? 2 : 1,
+          ),
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
           ),
         ),
       ),
@@ -458,8 +479,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final theme = Theme.of(context);
     final moradoPrincipal =
         theme.appBarTheme.backgroundColor ?? theme.colorScheme.primary;
-    final bool hayCambioEntrega =
-        _estadoEntregaSeleccionado != _pedido.estadoEntrega;
+    final bool hayCambiosPendientes =
+        _estadoPagoSeleccionado != _pedido.estadoPago ||
+            _estadoEntregaSeleccionado != _pedido.estadoEntrega;
 
     return PopScope(
       canPop: false,
@@ -588,9 +610,17 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               ),
               Row(
                 children: [
-                  _buildOpcionPagoSoloLectura('Por pagar', moradoPrincipal),
+                  _buildBotonPago(
+                    'Por pagar',
+                    Icons.money_off,
+                    moradoPrincipal,
+                  ),
                   const SizedBox(width: 10),
-                  _buildOpcionPagoSoloLectura('Pagado', moradoPrincipal),
+                  _buildBotonPago(
+                    'Pagado',
+                    Icons.payments_outlined,
+                    moradoPrincipal,
+                  ),
                 ],
               ),
               const SizedBox(height: 20),
@@ -627,7 +657,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 ],
               ),
               const SizedBox(height: 18),
-              // Firmas de autoria para quien agenda o edita pedidos
               Padding(
                 padding: const EdgeInsets.only(left: 4),
                 child: Column(
@@ -684,12 +713,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: (_procesando || !hayCambioEntrega)
+                  onPressed: (_procesando || !hayCambiosPendientes)
                       ? null
-                      : () => _guardarEstadoEntrega(moradoPrincipal),
+                      : () => _guardarCambiosEstado(moradoPrincipal),
                   icon: const Icon(Icons.save_outlined),
                   label: const Text(
-                    'Guardar Estado de Entrega',
+                    'Guardar Cambios',
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,

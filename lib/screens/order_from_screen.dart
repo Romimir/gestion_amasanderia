@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -28,13 +29,14 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
   DateTime? _fechaSeleccionada;
   TimeOfDay? _horaSeleccionada;
 
-  String _tipoMasa = 'Horno';
-  String _medidaMasa = 'Coctel';
+  String _tipoMasa = 'Frita';
+  String _medidaMasa = 'Grande';
   String _estadoPago = 'Por pagar';
   String _estadoEntrega = 'Por retirar';
   bool _guardando = false;
 
   OverlayEntry? _notificacionActual;
+  Timer? _timerCantidad;
 
   bool get _esEdicion => widget.pedidoEditar != null;
 
@@ -97,6 +99,7 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
 
   @override
   void dispose() {
+    _timerCantidad?.cancel();
     if (_notificacionActual?.mounted ?? false) {
       _notificacionActual!.remove();
     }
@@ -131,6 +134,18 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
     int anterior = ((actual - 1) ~/ 10) * 10;
     if (anterior < 0) anterior = 0;
     _cantidadController.text = anterior.toString();
+  }
+
+  void _iniciarRepeticionCantidad(VoidCallback accion) {
+    _timerCantidad?.cancel();
+    _timerCantidad = Timer.periodic(const Duration(milliseconds: 120), (_) {
+      accion();
+    });
+  }
+
+  void _detenerRepeticionCantidad() {
+    _timerCantidad?.cancel();
+    _timerCantidad = null;
   }
 
   void _mostrarNotificacionSuperior(
@@ -372,16 +387,17 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
 
       if (_esEdicion) {
         final original = widget.pedidoEditar!;
-        final bool huboCambios = original.cliente != _clienteController.text.trim() ||
-            original.contacto != contactoCompleto ||
-            original.fecha != _fechaController.text ||
-            original.hora != _horaController.text ||
-            original.tipoMasa != _tipoMasa ||
-            original.medidaMasa != _medidaMasa ||
-            original.cantidad != cantidad ||
-            original.estadoPago != _estadoPago ||
-            original.estadoEntrega != _estadoEntrega ||
-            original.total != totalMasas;
+        final bool huboCambios =
+            original.cliente != _clienteController.text.trim() ||
+                original.contacto != contactoCompleto ||
+                original.fecha != _fechaController.text ||
+                original.hora != _horaController.text ||
+                original.tipoMasa != _tipoMasa ||
+                original.medidaMasa != _medidaMasa ||
+                original.cantidad != cantidad ||
+                original.estadoPago != _estadoPago ||
+                original.estadoEntrega != _estadoEntrega ||
+                original.total != totalMasas;
 
         final Order pedidoActualizado = original.copyWith(
           cliente: _clienteController.text.trim(),
@@ -394,17 +410,17 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
           estadoPago: _estadoPago,
           estadoEntrega: _estadoEntrega,
           total: totalMasas,
-          creadoPor: original.creadoPor, // Conserva siempre al autor original
+          creadoPor: original.creadoPor,
           editadoPor: huboCambios ? empleadoActual : original.editadoPor,
         );
 
         await viewModel.actualizarPedido(pedidoActualizado);
 
         if (!mounted) return;
-        _mostrarNotificacionSuperior(
-          'Pedido actualizado con éxito',
-          icono: Icons.check_circle_outline,
-        );
+        if (_notificacionActual?.mounted ?? false) {
+          _notificacionActual!.remove();
+          _notificacionActual = null;
+        }
         Navigator.pop(context, pedidoActualizado);
       } else {
         final Order nuevoPedido = Order(
@@ -425,10 +441,10 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
         await viewModel.agregarPedido(nuevoPedido);
 
         if (!mounted) return;
-        _mostrarNotificacionSuperior(
-          'Pedido registrado con éxito',
-          icono: Icons.check_circle_outline,
-        );
+        if (_notificacionActual?.mounted ?? false) {
+          _notificacionActual!.remove();
+          _notificacionActual = null;
+        }
         Navigator.pop(context, true);
       }
     } finally {
@@ -679,19 +695,19 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
                             Expanded(
                               child: RadioListTile<String>(
                                 title: const Text(
-                                  'Horno',
+                                  'Frita',
                                   style: TextStyle(fontWeight: FontWeight.bold),
                                 ),
-                                value: 'Horno',
+                                value: 'Frita',
                               ),
                             ),
                             Expanded(
                               child: RadioListTile<String>(
                                 title: const Text(
-                                  'Frita',
+                                  'Horno',
                                   style: TextStyle(fontWeight: FontWeight.bold),
                                 ),
-                                value: 'Frita',
+                                value: 'Horno',
                               ),
                             ),
                           ],
@@ -711,9 +727,9 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
                         },
                         child: Column(
                           children: [
-                            _buildTamanoOption('Coctel'),
-                            _buildTamanoOption('Mediana'),
                             _buildTamanoOption('Grande'),
+                            _buildTamanoOption('Mediana'),
+                            _buildTamanoOption('Coctel'),
                           ],
                         ),
                       ),
@@ -726,13 +742,19 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          IconButton(
-                            icon: Icon(
-                              Icons.remove_circle,
-                              color: moradoPrincipal,
-                              size: 40,
+                          GestureDetector(
+                            onLongPressStart: (_) =>
+                                _iniciarRepeticionCantidad(_decrementarCantidad),
+                            onLongPressEnd: (_) => _detenerRepeticionCantidad(),
+                            onLongPressCancel: _detenerRepeticionCantidad,
+                            child: IconButton(
+                              icon: Icon(
+                                Icons.remove_circle,
+                                color: moradoPrincipal,
+                                size: 40,
+                              ),
+                              onPressed: _decrementarCantidad,
                             ),
-                            onPressed: _decrementarCantidad,
                           ),
                           SizedBox(
                             width: 80,
@@ -751,13 +773,19 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
                               ),
                             ),
                           ),
-                          IconButton(
-                            icon: Icon(
-                              Icons.add_circle,
-                              color: moradoPrincipal,
-                              size: 40,
+                          GestureDetector(
+                            onLongPressStart: (_) =>
+                                _iniciarRepeticionCantidad(_incrementarCantidad),
+                            onLongPressEnd: (_) => _detenerRepeticionCantidad(),
+                            onLongPressCancel: _detenerRepeticionCantidad,
+                            child: IconButton(
+                              icon: Icon(
+                                Icons.add_circle,
+                                color: moradoPrincipal,
+                                size: 40,
+                              ),
+                              onPressed: _incrementarCantidad,
                             ),
-                            onPressed: _incrementarCantidad,
                           ),
                         ],
                       ),
