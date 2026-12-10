@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/login_screen.dart';
+import 'services/background_sync_service.dart';
 import 'themes/app_theme.dart';
 import 'viewmodel/auth_viewmodel.dart';
 import 'viewmodel/order_viewmodel.dart';
@@ -18,6 +19,7 @@ void main() async {
     url: dotenv.env['Supabase_URL']!,
     publishableKey: dotenv.env['Supabase_Publishable_Key']!,
   );
+
   runApp(
     MultiProvider(
       providers: [
@@ -78,7 +80,8 @@ class _MyAppState extends State<MyApp> {
     _bannerActual = null;
 
     final contextOverlay = overlay.context;
-    final topPadding = MediaQuery.of(contextOverlay).padding.top + kToolbarHeight + 10;
+    final topPadding =
+        MediaQuery.of(contextOverlay).padding.top + kToolbarHeight + 10;
 
     late final OverlayEntry entry;
     entry = OverlayEntry(
