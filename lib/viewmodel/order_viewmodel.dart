@@ -30,6 +30,7 @@ class OrderViewModel extends ChangeNotifier {
   RealtimeChannel? _canalRealtime;
   Timer? _timerConexion;
   bool _sincronizandoCola = false;
+  bool _cargandoPedidos = false;
 
   final StreamController<NotificacionSync> _eventosSyncController =
       StreamController<NotificacionSync>.broadcast();
@@ -81,7 +82,7 @@ class OrderViewModel extends ChangeNotifier {
         _tieneInternet = false;
         notifyListeners();
         _emitirAviso(
-          'Sin conexión a internet. Los cambios se guardarán en el dispositivo.',
+          'Sin internet. Los pedidos se guardarán en el teléfono hasta que vuelva la señal.',
           TipoNotificacionSync.advertencia,
         );
       } else if (conectadoAhora && !_tieneInternet) {
@@ -92,6 +93,12 @@ class OrderViewModel extends ChangeNotifier {
         await _procesarColaPendiente();
       }
     });
+  }
+
+  Future<void> reconectarTiempoReal() async {
+    await _canalRealtime?.unsubscribe();
+    _canalRealtime = null;
+    _iniciarEscuchaTiempoReal();
   }
 
   void _iniciarEscuchaTiempoReal() {
@@ -124,27 +131,24 @@ class OrderViewModel extends ChangeNotifier {
             // Solo notifica cambios si llegó un cambio desde otro dispositivo a Supabase
             if (esCambioPropio) return;
 
-            String mensaje = 'Pedidos sincronizados con la nube';
+            String mensaje = 'Pedidos actualizados';
             if (payload.eventType == PostgresChangeEvent.insert) {
-              final cliente = payload.newRecord['cliente'] ?? '';
-              mensaje =
-                  'Nuevo pedido agendado${cliente.toString().isNotEmpty ? ': $cliente' : ''}';
+              final cliente = payload.newRecord['cliente'];
+              mensaje = 'Se agendó un pedido para $cliente';
 
-              // Notificación real sistema
+              // Notificación real del sistema
               await BackgroundSyncService.mostrarNotificacionSistema(
                 titulo: 'Nuevo pedido en Amasandería',
                 cuerpo: mensaje,
                 id: idEvento ?? 2001,
               );
             } else if (payload.eventType == PostgresChangeEvent.update) {
-              final cliente = payload.newRecord['cliente'] ?? '';
-              final estado = payload.newRecord['estadoEntrega'] ?? '';
-              mensaje =
-                  'El pedido de${cliente.toString().isNotEmpty ? ' $cliente se encuentra ' : ' '}$estado';
+              final cliente = payload.newRecord['cliente'];
+              final estado = payload.newRecord['estadoEntrega'];
+              mensaje = 'El pedido de $cliente se encuentra "$estado"';
             } else if (payload.eventType == PostgresChangeEvent.delete) {
-              final cliente = payload.oldRecord['cliente'] ?? '';
-              mensaje =
-                  'El pedido de $cliente fue eliminado desde otro dispositivo';
+              final cliente = payload.oldRecord['cliente'];
+              mensaje = 'Se eliminó el pedido de $cliente desde otro dispositivo';
             }
 
             _emitirAviso(mensaje, TipoNotificacionSync.info);
@@ -168,12 +172,12 @@ class OrderViewModel extends ChangeNotifier {
       if (subidos > 0) {
         await cargarPedidos(silencioso: true);
         final textoAviso = subidos == 1
-            ? 'Conexión restablecida: 1 pedido pendiente se subió a la nube.'
-            : 'Conexión restablecida: $subidos pedidos pendientes se subieron a la nube.';
+            ? 'Conexión restaurada: se subió 1 pedido pendiente.'
+            : 'Conexión restaurada: se subieron $subidos pedidos pendientes.';
 
         _emitirAviso(textoAviso, TipoNotificacionSync.exito);
         await BackgroundSyncService.mostrarNotificacionSistema(
-          titulo: 'Sincronización completada',
+          titulo: 'Pedidos sincronizados',
           cuerpo: textoAviso,
         );
       }
@@ -184,6 +188,9 @@ class OrderViewModel extends ChangeNotifier {
   }
 
   Future<void> cargarPedidos({bool silencioso = false}) async {
+    if (_cargandoPedidos) return;
+    _cargandoPedidos = true;
+
     if (!silencioso) {
       _isLoading = true;
       notifyListeners();
@@ -204,6 +211,7 @@ class OrderViewModel extends ChangeNotifier {
       _tieneInternet = await _verificarConexionReal();
       _pedidos = await DatabaseHelper.instance.getPedidos();
     } finally {
+      _cargandoPedidos = false;
       await _actualizarContadorPendientes();
       if (!silencioso) {
         _isLoading = false;
@@ -229,11 +237,11 @@ class OrderViewModel extends ChangeNotifier {
       notifyListeners();
 
       _emitirAviso(
-        'Se creó un nuevo pedido (${pedidoCreado.cliente}) y se subió a la nube.',
+        'Pedido de ${pedidoCreado.cliente} guardado y subido.',
         TipoNotificacionSync.exito,
       );
     } catch (e) {
-      debugPrint('Sin internet al crear pedido, encolando en SQLite: $e');
+      debugPrint('Sin internet al crear pedido, guardando en SQLite: $e');
       _tieneInternet = false;
       await DatabaseHelper.instance.insertPedido(
         pedido,
@@ -245,7 +253,7 @@ class OrderViewModel extends ChangeNotifier {
       notifyListeners();
 
       _emitirAviso(
-        'Sin internet: el pedido se guardó en el teléfono y se subirá en segundo plano.',
+        'Sin internet: pedido guardado en el teléfono ($_cantidadPendientes pendiente${_cantidadPendientes == 1 ? '' : 's'} por subir).',
         TipoNotificacionSync.advertencia,
       );
     }
@@ -273,17 +281,17 @@ class OrderViewModel extends ChangeNotifier {
       notifyListeners();
 
       _emitirAviso(
-        'Pedido actualizado y sincronizado con la nube.',
+        'Cambios del pedido guardados y sincronizados.',
         TipoNotificacionSync.exito,
       );
     } catch (e) {
-      debugPrint('Sin red al actualizar pedido, encolando en SQLite: $e');
+      debugPrint('Sin internet al actualizar pedido, guardando en SQLite: $e');
       _tieneInternet = false;
       await BackgroundSyncService.programarSincronizacionUnica();
       notifyListeners();
 
       _emitirAviso(
-        'Sin internet: cambios guardados localmente. Se subirán en segundo plano.',
+        'Sin internet: cambios guardados en el teléfono ($_cantidadPendientes pendiente${_cantidadPendientes == 1 ? '' : 's'} por subir).',
         TipoNotificacionSync.advertencia,
       );
     }
@@ -333,17 +341,17 @@ class OrderViewModel extends ChangeNotifier {
       notifyListeners();
 
       _emitirAviso(
-        'Estado actualizado a "$nuevoEstado" en la nube.',
+        'Estado actualizado a "$nuevoEstado".',
         TipoNotificacionSync.exito,
       );
     } catch (e) {
-      debugPrint('Sin red al cambiar estado, encolando en SQLite: $e');
+      debugPrint('Sin internet al cambiar estado, guardando en SQLite: $e');
       _tieneInternet = false;
       await BackgroundSyncService.programarSincronizacionUnica();
       notifyListeners();
 
       _emitirAviso(
-        'Sin internet: estado actualizado en el teléfono. Se subirá en segundo plano.',
+        'Sin internet: estado guardado en el teléfono ($_cantidadPendientes pendiente${_cantidadPendientes == 1 ? '' : 's'} por subir).',
         TipoNotificacionSync.advertencia,
       );
     }
@@ -366,17 +374,17 @@ class OrderViewModel extends ChangeNotifier {
       notifyListeners();
 
       _emitirAviso(
-        'Pedido eliminado de la nube.',
+        'Pedido eliminado.',
         TipoNotificacionSync.exito,
       );
     } catch (e) {
-      debugPrint('Sin red al eliminar pedido, encolando en SQLite: $e');
+      debugPrint('Sin internet al eliminar pedido, guardando en SQLite: $e');
       _tieneInternet = false;
       await BackgroundSyncService.programarSincronizacionUnica();
       notifyListeners();
 
       _emitirAviso(
-        'Sin internet: pedido eliminado localmente. Se sincronizará en segundo plano.',
+        'Sin internet: pedido eliminado en el teléfono ($_cantidadPendientes cambio${_cantidadPendientes == 1 ? '' : 's'} pendiente${_cantidadPendientes == 1 ? '' : 's'} por subir).',
         TipoNotificacionSync.advertencia,
       );
     }

@@ -1,0 +1,144 @@
+{
+  "@@locale": "en",
+  "appTitle": "Bakery Management",
+  "bakeryBrand": "La Lela Bakery",
+  "authorizedAccess": "Authorized Personnel Access",
+  "emailLabel": "Email",
+  "enterEmailError": "Enter your email",
+  "invalidEmailError": "Enter a valid email",
+  "passwordLabel": "Password",
+  "enterPasswordError": "Enter your password",
+  "loginButton": "Sign In",
+  "invalidCredentials": "Invalid credentials",
+  "orderManagement": "Order Management",
+  "evaluateAppQa": "Evaluate App (QA)",
+  "logout": "Log out",
+  "welcomeUser": "Welcome, {name}!",
+  "@welcomeUser": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "scheduleOrder": "Schedule Order",
+  "viewOrders": "View Orders",
+  "newOrder": "New Order",
+  "editOrder": "Edit Order",
+  "clientDataSection": "CLIENT DETAILS",
+  "clientName": "Client name",
+  "requiredHint": "Required",
+  "enterNameError": "Please enter the client name",
+  "phoneLabel": "Phone",
+  "optionalHint": "Optional",
+  "pickupDateTimeSection": "PICKUP DATE AND TIME",
+  "dateLabel": "Date",
+  "missingDateError": "Missing date",
+  "timeLabel": "Time",
+  "missingTimeError": "Missing time",
+  "selectPickupDate": "Select pickup date",
+  "close": "Close",
+  "pickupHoursHelp": "Pickup hours: 10:00 AM to 8:00 PM",
+  "cancel": "Cancel",
+  "accept": "Confirm",
+  "outOfHoursError": "Unavailable time. Orders can only be scheduled between 10:00 and 20:00.",
+  "productDetailsSection": "PRODUCT DETAILS",
+  "doughTypeLabel": "Dough type:",
+  "friedDough": "Fried",
+  "bakedDough": "Baked",
+  "sizeLabel": "Size:",
+  "largeSize": "Large",
+  "mediumSize": "Medium",
+  "cocktailSize": "Cocktail",
+  "diameterText": "{cm} cm diameter",
+  "@diameterText": {
+    "placeholders": {
+      "cm": { "type": "int" }
+    }
+  },
+  "unitPriceText": "Price: ${price} each",
+  "@unitPriceText": {
+    "placeholders": {
+      "price": { "type": "int" }
+    }
+  },
+  "quantityLabel": "Quantity:",
+  "paymentStatusSection": "PAYMENT STATUS",
+  "unpaidStatus": "Unpaid",
+  "paidStatus": "Paid",
+  "orderSummaryTitle": "ORDER SUMMARY",
+  "clientField": "Client",
+  "pickupField": "Pickup",
+  "orderField": "Order",
+  "subtotalField": "Subtotal",
+  "totalToPayOnPickup": "TOTAL DUE AT PICKUP: ${amount}",
+  "@totalToPayOnPickup": {
+    "placeholders": {
+      "amount": { "type": "int" }
+    }
+  },
+  "saving": "Saving...",
+  "saveChanges": "Save Changes",
+  "saveOrder": "Save Order",
+  "orderHistoryTitle": "Order History",
+  "previousDay": "Previous day",
+  "nextDay": "Next day",
+  "selectDate": "Select date",
+  "previousMonth": "Previous month",
+  "nextMonth": "Next month",
+  "withScheduledOrders": "With scheduled orders",
+  "today": "Today",
+  "noOrdersForDate": "No orders for {date}",
+  "@noOrdersForDate": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "viewDailyTotal": "View Daily Order Total",
+  "totalOrdersLabel": "Total Orders: {count}",
+  "@totalOrdersLabel": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "totalDoughsLabel": "Total doughs: {count}",
+  "@totalDoughsLabel": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "unitsCount": "{count} units",
+  "@unitsCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "orderDetailTitle": "Order Details",
+  "notRegistered": "Not registered",
+  "doughTypeField": "Dough type",
+  "sizeField": "Size",
+  "quantityField": "Quantity",
+  "deliveryStatusSection": "DELIVERY STATUS",
+  "toPickupStatus": "To pickup",
+  "pickedUpStatus": "Picked up",
+  "notPickedUpStatus": "Not picked up",
+  "scheduledBy": "Scheduled by: {user}",
+  "@scheduledBy": {
+    "placeholders": {
+      "user": { "type": "String" }
+    }
+  },
+  "editedBy": "Edited by: {user}",
+  "@editedBy": {
+    "placeholders": {
+      "user": { "type": "String" }
+    }
+  },
+  "deleteOrder": "Delete Order",
+  "deleteOrderConfirm": "Are you sure you want to delete {client}'s order?",
+  "@deleteOrderConfirm": {
+    "placeholders": {
+      "client": { "type": "String" }
+    }
+  },
+  "delete": "Delete",
+  "language": "Language"
+}

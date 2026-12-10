@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../viewmodel/auth_viewmodel.dart';
+import '../viewmodel/locale_viewmodel.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -25,6 +27,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _iniciarSesion() async {
     if (!_formKey.currentState!.validate()) return;
 
+    final l10n = AppLocalizations.of(context)!;
     final authViewModel = context.read<AuthViewModel>();
     final exito = await authViewModel.login(
       _emailController.text.trim(),
@@ -35,7 +38,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            authViewModel.errorMessage ?? 'Credenciales incorrectas',
+            authViewModel.errorMessage ?? l10n.invalidCredentials,
           ),
           backgroundColor: Colors.black87,
           behavior: SnackBarBehavior.floating,
@@ -46,17 +49,31 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final moradoPrincipal =
         theme.appBarTheme.backgroundColor ?? theme.colorScheme.primary;
     final authViewModel = context.watch<AuthViewModel>();
+    final localeViewModel = context.watch<LocaleViewModel>();
 
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: moradoPrincipal,
         elevation: 0,
-        toolbarHeight: 16, 
+        actions: [
+          TextButton.icon(
+            onPressed: localeViewModel.alternarIdioma,
+            icon: const Icon(Icons.language, color: Colors.white, size: 20),
+            label: Text(
+              localeViewModel.locale.languageCode.toUpperCase(),
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
       ),
       body: SafeArea(
         child: Center(
@@ -87,7 +104,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 24),
 
                   Text(
-                    'Acceso Personal Autorizado',
+                    l10n.authorizedAccess,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 21,
@@ -102,7 +119,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     keyboardType: TextInputType.emailAddress,
                     textInputAction: TextInputAction.next,
                     decoration: InputDecoration(
-                      labelText: 'Correo',
+                      labelText: l10n.emailLabel,
                       prefixIcon: Icon(
                         Icons.mail_outline,
                         color: Colors.grey.shade700,
@@ -126,10 +143,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     validator: (value) {
                       if (value == null || value.trim().isEmpty) {
-                        return 'Ingresa tu correo';
+                        return l10n.enterEmailError;
                       }
                       if (!value.contains('@')) {
-                        return 'Ingresa un correo válido';
+                        return l10n.invalidEmailError;
                       }
                       return null;
                     },
@@ -142,7 +159,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     textInputAction: TextInputAction.done,
                     onFieldSubmitted: (_) => _iniciarSesion(),
                     decoration: InputDecoration(
-                      labelText: 'Contraseña',
+                      labelText: l10n.passwordLabel,
                       prefixIcon: Icon(
                         Icons.lock_outline,
                         color: Colors.grey.shade700,
@@ -179,7 +196,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
-                        return 'Ingresa tu contraseña';
+                        return l10n.enterPasswordError;
                       }
                       return null;
                     },
@@ -205,9 +222,9 @@ class _LoginScreenState extends State<LoginScreen> {
                               strokeWidth: 2.5,
                             ),
                           )
-                        : const Text(
-                            'Ingresar',
-                            style: TextStyle(
+                        : Text(
+                            l10n.loginButton,
+                            style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
                             ),

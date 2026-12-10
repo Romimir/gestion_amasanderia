@@ -156,7 +156,6 @@ class DatabaseHelper {
     final db = await instance.database;
     final data = pedido.toMap();
     if (estadoSync != null) {
-      // Si el pedido aún no existe en Supabase 'pendiente_crear' conserva ese estado
       final actual = await db.query(
         'pedidos',
         columns: ['estadoSync'],
@@ -177,7 +176,7 @@ class DatabaseHelper {
     );
   }
 
-Future<int> updateEstadoPago(
+  Future<int> updateEstadoPago(
     int id,
     String nuevoEstado, {
     String? editadoPor,
@@ -193,6 +192,7 @@ Future<int> updateEstadoPago(
       whereArgs: [id],
     );
   }
+
   Future<int> updateEstadoEntrega(
     int id,
     String nuevoEstado, {
@@ -235,7 +235,7 @@ Future<int> updateEstadoPago(
     );
   }
 
-  // Cola pedidos para sincronizacion asincronica-
+  // Cola pedidos para sincronización asincrónica
 
   Future<void> encolarEliminacion(int id) async {
     final db = await instance.database;
@@ -251,7 +251,6 @@ Future<int> updateEstadoPago(
 
     await db.delete('pedidos', where: 'id = ?', whereArgs: [id]);
 
-    // Solo se suben en cola_eliminados si el registro ya existía en Supabase
     if (syncActual != 'pendiente_crear') {
       await db.insert(
         'cola_eliminados',
@@ -268,6 +267,35 @@ Future<int> updateEstadoPago(
       where: "estadoSync = 'pendiente_crear'",
     );
     return rows.map((m) => Order.fromMap(m)).toList();
+  }
+
+  Future<List<Order>> reclamarPedidosPendientesCrear() async {
+    final db = await instance.database;
+    return await db.transaction((txn) async {
+      final rows = await txn.query(
+        'pedidos',
+        where: "estadoSync = 'pendiente_crear'",
+      );
+      if (rows.isEmpty) return <Order>[];
+
+      await txn.update(
+        'pedidos',
+        {'estadoSync': 'subiendo'},
+        where: "estadoSync = 'pendiente_crear'",
+      );
+
+      return rows.map((m) => Order.fromMap(m)).toList();
+    });
+  }
+
+  Future<void> revertirEstadoSubiendo(int idLocal) async {
+    final db = await instance.database;
+    await db.update(
+      'pedidos',
+      {'estadoSync': 'pendiente_crear'},
+      where: "id = ? AND estadoSync = 'subiendo'",
+      whereArgs: [idLocal],
+    );
   }
 
   Future<List<Order>> getPedidosPendientesActualizar() async {
@@ -338,7 +366,6 @@ Future<int> updateEstadoPago(
   Future<void> sincronizarDesdeNube(List<Order> pedidosNube) async {
     final db = await instance.database;
     await db.transaction((txn) async {
-      // No se borran registros que aun estan pendientes de subir
       await txn.delete(
         'pedidos',
         where: "estadoSync = 'sincronizado'",

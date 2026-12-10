@@ -1,0 +1,144 @@
+{
+  "@@locale": "es",
+  "appTitle": "Gestión Amasandería",
+  "bakeryBrand": "Amasandería La Lela",
+  "authorizedAccess": "Acceso Personal Autorizado",
+  "emailLabel": "Correo",
+  "enterEmailError": "Ingresa tu correo",
+  "invalidEmailError": "Ingresa un correo válido",
+  "passwordLabel": "Contraseña",
+  "enterPasswordError": "Ingresa tu contraseña",
+  "loginButton": "Ingresar",
+  "invalidCredentials": "Credenciales incorrectas",
+  "orderManagement": "Gestión de Pedidos",
+  "evaluateAppQa": "Evaluar App (QA)",
+  "logout": "Cerrar sesión",
+  "welcomeUser": "¡Bienvenido, {name}!",
+  "@welcomeUser": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "scheduleOrder": "Agendar Pedido",
+  "viewOrders": "Ver Pedidos",
+  "newOrder": "Nuevo Pedido",
+  "editOrder": "Editar Pedido",
+  "clientDataSection": "DATOS DEL CLIENTE",
+  "clientName": "Nombre del cliente",
+  "requiredHint": "Obligatorio",
+  "enterNameError": "Por favor ingresa el nombre",
+  "phoneLabel": "Teléfono",
+  "optionalHint": "Opcional",
+  "pickupDateTimeSection": "FECHA Y HORA DE RETIRO",
+  "dateLabel": "Fecha",
+  "missingDateError": "Falta fecha",
+  "timeLabel": "Hora",
+  "missingTimeError": "Falta hora",
+  "selectPickupDate": "Seleccionar fecha de retiro",
+  "close": "Cerrar",
+  "pickupHoursHelp": "Horario de retiro: 10:00 a 20:00 hrs",
+  "cancel": "Cancelar",
+  "accept": "Aceptar",
+  "outOfHoursError": "Horario no disponible. Solo se agendan pedidos entre 10:00 y 20:00 hrs.",
+  "productDetailsSection": "DETALLES DEL PRODUCTO",
+  "doughTypeLabel": "Tipo de masa:",
+  "friedDough": "Frita",
+  "bakedDough": "Horno",
+  "sizeLabel": "Tamaño:",
+  "largeSize": "Grande",
+  "mediumSize": "Mediana",
+  "cocktailSize": "Cóctel",
+  "diameterText": "{cm} cm de diámetro",
+  "@diameterText": {
+    "placeholders": {
+      "cm": { "type": "int" }
+    }
+  },
+  "unitPriceText": "Precio: ${price} c/u",
+  "@unitPriceText": {
+    "placeholders": {
+      "price": { "type": "int" }
+    }
+  },
+  "quantityLabel": "Cantidad:",
+  "paymentStatusSection": "ESTADO DE PAGO",
+  "unpaidStatus": "Por pagar",
+  "paidStatus": "Pagado",
+  "orderSummaryTitle": "DETALLES DEL PEDIDO",
+  "clientField": "Cliente",
+  "pickupField": "Retiro",
+  "orderField": "Encargo",
+  "subtotalField": "Subtotal",
+  "totalToPayOnPickup": "TOTAL A PAGAR AL RETIRAR: ${amount}",
+  "@totalToPayOnPickup": {
+    "placeholders": {
+      "amount": { "type": "int" }
+    }
+  },
+  "saving": "Guardando...",
+  "saveChanges": "Guardar Cambios",
+  "saveOrder": "Guardar Pedido",
+  "orderHistoryTitle": "Historial de Pedidos",
+  "previousDay": "Día anterior",
+  "nextDay": "Día siguiente",
+  "selectDate": "Seleccionar fecha",
+  "previousMonth": "Mes anterior",
+  "nextMonth": "Mes siguiente",
+  "withScheduledOrders": "Con pedidos agendados",
+  "today": "Hoy",
+  "noOrdersForDate": "No hay pedidos para el {date}",
+  "@noOrdersForDate": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "viewDailyTotal": "Ver Total Pedidos del Día",
+  "totalOrdersLabel": "Total Pedidos: {count}",
+  "@totalOrdersLabel": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "totalDoughsLabel": "Total masas: {count}",
+  "@totalDoughsLabel": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "unitsCount": "{count} unidades",
+  "@unitsCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "orderDetailTitle": "Detalle del Pedido",
+  "notRegistered": "No registrado",
+  "doughTypeField": "Tipo de masa",
+  "sizeField": "Medida",
+  "quantityField": "Cantidad",
+  "deliveryStatusSection": "ESTADO DE ENTREGA",
+  "toPickupStatus": "Por retirar",
+  "pickedUpStatus": "Retirado",
+  "notPickedUpStatus": "No retirado",
+  "scheduledBy": "Agendado por: {user}",
+  "@scheduledBy": {
+    "placeholders": {
+      "user": { "type": "String" }
+    }
+  },
+  "editedBy": "Editado por: {user}",
+  "@editedBy": {
+    "placeholders": {
+      "user": { "type": "String" }
+    }
+  },
+  "deleteOrder": "Eliminar Pedido",
+  "deleteOrderConfirm": "¿Seguro que deseas eliminar el pedido de {client}?",
+  "@deleteOrderConfirm": {
+    "placeholders": {
+      "client": { "type": "String" }
+    }
+  },
+  "delete": "Eliminar",
+  "language": "Idioma"
+}

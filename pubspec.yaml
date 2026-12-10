@@ -4,10 +4,13 @@ version: 1.0.0+1
 
 environment:
   sdk: ^3.13.0
-  
+
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any
   cupertino_icons: ^1.0.8
   logger: ^2.7.0
   sqflite: ^2.4.6
@@ -26,6 +29,7 @@ dev_dependencies:
   flutter_launcher_icons: ^0.14.4
 
 flutter:
+  generate: true
   uses-material-design: true
   assets:
     - lib/assets/icons/

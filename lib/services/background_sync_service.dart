@@ -61,12 +61,12 @@ class BackgroundSyncService {
       FlutterLocalNotificationsPlugin();
 
   static bool _notificacionesInicializadas = false;
+  static bool _enEjecucion = false;
 
   /// Se llama desde main.dart cuando la app abre con interfaz visual
   static Future<void> inicializar() async {
     await _inicializarPluginNotificaciones();
 
-    // Pedir permiso SOLO cuando hay Activity activa
     final androidImplementation =
         _notificationsPlugin.resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin>();
@@ -137,50 +137,61 @@ class BackgroundSyncService {
   static Future<int> sincronizarColaPendiente({
     void Function(int? id)? onIdSincronizado,
   }) async {
+    if (_enEjecucion) return 0;
+    _enEjecucion = true;
+
     final db = DatabaseHelper.instance;
     final supabaseService = SupabaseOrderService();
     int subidos = 0;
 
-    final pendientesCrear = await db.getPedidosPendientesCrear();
-    for (final pedidoLocal in pendientesCrear) {
-      try {
+    try {
+      final pendientesCrear = await db.reclamarPedidosPendientesCrear();
+      for (final pedidoLocal in pendientesCrear) {
         final localId = pedidoLocal.id;
-        final creadoNube = await supabaseService
-            .insertarPedido(pedidoLocal)
-            .timeout(const Duration(seconds: 8));
+        try {
+          final creadoNube = await supabaseService
+              .insertarPedido(pedidoLocal)
+              .timeout(const Duration(seconds: 8));
 
-        onIdSincronizado?.call(creadoNube.id);
-        if (localId != null) {
-          await db.marcarComoSincronizado(localId, nuevoIdNube: creadoNube.id);
+          onIdSincronizado?.call(creadoNube.id);
+          if (localId != null) {
+            await db.marcarComoSincronizado(localId, nuevoIdNube: creadoNube.id);
+          }
+          subidos++;
+        } catch (_) {
+          if (localId != null) {
+            await db.revertirEstadoSubiendo(localId);
+          }
         }
-        subidos++;
-      } catch (_) {}
-    }
+      }
 
-    final pendientesActualizar = await db.getPedidosPendientesActualizar();
-    for (final pedidoEditado in pendientesActualizar) {
-      try {
-        final id = pedidoEditado.id;
-        if (id == null) continue;
-        onIdSincronizado?.call(id);
-        await supabaseService
-            .actualizarPedido(pedidoEditado)
-            .timeout(const Duration(seconds: 8));
-        await db.marcarComoSincronizado(id);
-        subidos++;
-      } catch (_) {}
-    }
+      final pendientesActualizar = await db.getPedidosPendientesActualizar();
+      for (final pedidoEditado in pendientesActualizar) {
+        try {
+          final id = pedidoEditado.id;
+          if (id == null) continue;
+          onIdSincronizado?.call(id);
+          await supabaseService
+              .actualizarPedido(pedidoEditado)
+              .timeout(const Duration(seconds: 8));
+          await db.marcarComoSincronizado(id);
+          subidos++;
+        } catch (_) {}
+      }
 
-    final pendientesEliminar = await db.getIdsPendientesEliminar();
-    for (final idEliminar in pendientesEliminar) {
-      try {
-        onIdSincronizado?.call(idEliminar);
-        await supabaseService
-            .eliminarPedido(idEliminar)
-            .timeout(const Duration(seconds: 8));
-        await db.eliminarDeColaEliminados(idEliminar);
-        subidos++;
-      } catch (_) {}
+      final pendientesEliminar = await db.getIdsPendientesEliminar();
+      for (final idEliminar in pendientesEliminar) {
+        try {
+          onIdSincronizado?.call(idEliminar);
+          await supabaseService
+              .eliminarPedido(idEliminar)
+              .timeout(const Duration(seconds: 8));
+          await db.eliminarDeColaEliminados(idEliminar);
+          subidos++;
+        } catch (_) {}
+      }
+    } finally {
+      _enEjecucion = false;
     }
 
     return subidos;

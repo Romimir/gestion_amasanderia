@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../models/order_model.dart';
 import '../viewmodel/order_viewmodel.dart';
 import 'order_detail_screen.dart';
@@ -75,7 +77,26 @@ class _OrderListScreenState extends State<OrderListScreen> {
     });
   }
 
-  Future<void> _seleccionarFecha(Color colorPrimario, List<Order> todosLosPedidos) async {
+  String _traducirTipoMasa(AppLocalizations l10n, String valor) =>
+      valor == 'Horno' ? l10n.bakedDough : l10n.friedDough;
+
+  String _traducirMedida(AppLocalizations l10n, String valor) {
+    if (valor == 'Coctel') return l10n.cocktailSize;
+    if (valor == 'Mediana') return l10n.mediumSize;
+    return l10n.largeSize;
+  }
+
+  String _traducirEntrega(AppLocalizations l10n, String valor) {
+    if (valor == 'Retirado') return l10n.pickedUpStatus;
+    if (valor == 'No retirado') return l10n.notPickedUpStatus;
+    return l10n.toPickupStatus;
+  }
+
+  Future<void> _seleccionarFecha(
+      Color colorPrimario, List<Order> todosLosPedidos) async {
+    final l10n = AppLocalizations.of(context)!;
+    final localeCode = Localizations.localeOf(context).languageCode;
+
     final Set<DateTime> fechasConPedidos = {};
     for (final pedido in todosLosPedidos) {
       final fecha = _parseFecha(pedido.fecha);
@@ -92,11 +113,13 @@ class _OrderListScreenState extends State<OrderListScreen> {
       1,
     );
 
-    const List<String> meses = [
-      'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-      'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
-    ];
-    const List<String> diasSemana = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+    final List<String> diasSemana = List.generate(7, (i) {
+      final lunesBase = DateTime(2024, 1, 1 + i);
+      return DateFormat.E(localeCode)
+          .format(lunesBase)
+          .substring(0, 1)
+          .toUpperCase();
+    });
 
     await showDialog<void>(
       context: context,
@@ -118,6 +141,11 @@ class _OrderListScreenState extends State<OrderListScreen> {
                 final int espaciosIniciales = primerDiaMes.weekday - 1;
                 final int totalCeldas = espaciosIniciales + diasEnMes;
 
+                final nombreMes =
+                    DateFormat.MMMM(localeCode).format(mesVisible);
+                final tituloMes =
+                    '${nombreMes[0].toUpperCase()}${nombreMes.substring(1)} ${mesVisible.year}';
+
                 return Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -131,10 +159,10 @@ class _OrderListScreenState extends State<OrderListScreen> {
                       ),
                       child: Row(
                         children: [
-                          const Expanded(
+                          Expanded(
                             child: Text(
-                              'Seleccionar fecha',
-                              style: TextStyle(
+                              l10n.selectDate,
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
@@ -143,7 +171,7 @@ class _OrderListScreenState extends State<OrderListScreen> {
                           ),
                           IconButton(
                             icon: const Icon(Icons.close, color: Colors.white),
-                            tooltip: 'Cerrar',
+                            tooltip: l10n.close,
                             onPressed: () => Navigator.pop(dialogContext),
                           ),
                         ],
@@ -156,7 +184,7 @@ class _OrderListScreenState extends State<OrderListScreen> {
                         children: [
                           IconButton(
                             icon: const Icon(Icons.chevron_left),
-                            tooltip: 'Mes anterior',
+                            tooltip: l10n.previousMonth,
                             onPressed: () {
                               setDialogState(() {
                                 mesVisible = DateTime(
@@ -168,7 +196,7 @@ class _OrderListScreenState extends State<OrderListScreen> {
                             },
                           ),
                           Text(
-                            '${meses[mesVisible.month - 1]} ${mesVisible.year}',
+                            tituloMes,
                             style: const TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
@@ -177,7 +205,7 @@ class _OrderListScreenState extends State<OrderListScreen> {
                           ),
                           IconButton(
                             icon: const Icon(Icons.chevron_right),
-                            tooltip: 'Mes siguiente',
+                            tooltip: l10n.nextMonth,
                             onPressed: () {
                               setDialogState(() {
                                 mesVisible = DateTime(
@@ -335,7 +363,7 @@ class _OrderListScreenState extends State<OrderListScreen> {
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
-                              'Con pedidos agendados',
+                              l10n.withScheduledOrders,
                               style: TextStyle(
                                 fontSize: 12,
                                 color: Colors.grey.shade700,
@@ -350,7 +378,7 @@ class _OrderListScreenState extends State<OrderListScreen> {
                               Navigator.pop(dialogContext);
                             },
                             child: Text(
-                              'Hoy',
+                              l10n.today,
                               style: TextStyle(
                                 color: colorPrimario,
                                 fontWeight: FontWeight.bold,
@@ -371,6 +399,7 @@ class _OrderListScreenState extends State<OrderListScreen> {
   }
 
   void _mostrarResumenDelDia(List<Order> pedidosDelDia, Color colorPrimario) {
+    final l10n = AppLocalizations.of(context)!;
     int hornoCoctel = 0, hornoMediana = 0, hornoGrande = 0;
     int fritaCoctel = 0, fritaMediana = 0, fritaGrande = 0;
 
@@ -405,12 +434,12 @@ class _OrderListScreenState extends State<OrderListScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Total Pedidos: ${pedidosDelDia.length}',
+              l10n.totalOrdersLabel(pedidosDelDia.length),
               style: estiloTitulo,
             ),
             const SizedBox(height: 4),
             Text(
-              'Total masas: $totalMasas',
+              l10n.totalDoughsLabel(totalMasas),
               style: estiloTitulo,
             ),
             const Divider(height: 20, thickness: 1),
@@ -421,16 +450,16 @@ class _OrderListScreenState extends State<OrderListScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'HORNO',
+              l10n.bakedDough.toUpperCase(),
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 color: colorPrimario,
                 fontSize: 16,
               ),
             ),
-            Text('    Cóctel: $hornoCoctel unidades'),
-            Text('    Mediana: $hornoMediana unidades'),
-            Text('    Grande: $hornoGrande unidades'),
+            Text('    ${l10n.cocktailSize}: ${l10n.unitsCount(hornoCoctel)}'),
+            Text('    ${l10n.mediumSize}: ${l10n.unitsCount(hornoMediana)}'),
+            Text('    ${l10n.largeSize}: ${l10n.unitsCount(hornoGrande)}'),
             const SizedBox(height: 8),
             Align(
               alignment: Alignment.centerRight,
@@ -441,16 +470,16 @@ class _OrderListScreenState extends State<OrderListScreen> {
             ),
             const Divider(height: 20),
             Text(
-              'FRITA',
+              l10n.friedDough.toUpperCase(),
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 color: colorPrimario,
                 fontSize: 16,
               ),
             ),
-            Text('    Cóctel: $fritaCoctel unidades'),
-            Text('    Mediana: $fritaMediana unidades'),
-            Text('    Grande: $fritaGrande unidades'),
+            Text('    ${l10n.cocktailSize}: ${l10n.unitsCount(fritaCoctel)}'),
+            Text('    ${l10n.mediumSize}: ${l10n.unitsCount(fritaMediana)}'),
+            Text('    ${l10n.largeSize}: ${l10n.unitsCount(fritaGrande)}'),
             const SizedBox(height: 8),
             Align(
               alignment: Alignment.centerRight,
@@ -465,7 +494,7 @@ class _OrderListScreenState extends State<OrderListScreen> {
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: Text(
-              'Cerrar',
+              l10n.close,
               style: TextStyle(
                 color: colorPrimario,
                 fontWeight: FontWeight.bold,
@@ -477,7 +506,8 @@ class _OrderListScreenState extends State<OrderListScreen> {
     );
   }
 
-  Widget _buildPedidoCard(Order pedido, Color moradoPrincipal) {
+  Widget _buildPedidoCard(
+      AppLocalizations l10n, Order pedido, Color moradoPrincipal) {
     final bool estaPagado = pedido.estadoPago == 'Pagado';
     final bool mostrarEstadoEntrega = pedido.estadoEntrega != 'Por retirar';
 
@@ -498,7 +528,7 @@ class _OrderListScreenState extends State<OrderListScreen> {
           children: [
             const SizedBox(height: 2),
             Text(
-              '${pedido.cantidad} masas de ${pedido.tipoMasa} ${pedido.medidaMasa} \$${pedido.total}',
+              '${pedido.cantidad} x ${_traducirTipoMasa(l10n, pedido.tipoMasa)} ${_traducirMedida(l10n, pedido.medidaMasa)} \$${pedido.total}',
             ),
             const SizedBox(height: 8),
             Row(
@@ -517,7 +547,7 @@ class _OrderListScreenState extends State<OrderListScreen> {
                         : Border.all(color: Colors.black54, width: 1),
                   ),
                   child: Text(
-                    estaPagado ? 'Pagado' : 'Por pagar',
+                    estaPagado ? l10n.paidStatus : l10n.unpaidStatus,
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
@@ -539,7 +569,7 @@ class _OrderListScreenState extends State<OrderListScreen> {
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
-                      pedido.estadoEntrega,
+                      _traducirEntrega(l10n, pedido.estadoEntrega),
                       style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
@@ -572,9 +602,10 @@ class _OrderListScreenState extends State<OrderListScreen> {
       ),
     );
   }
-  
+
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final moradoPrincipal =
         theme.appBarTheme.backgroundColor ?? theme.colorScheme.primary;
@@ -598,9 +629,9 @@ class _OrderListScreenState extends State<OrderListScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'Historial de Pedidos',
-          style: TextStyle(fontWeight: FontWeight.bold),
+        title: Text(
+          l10n.orderHistoryTitle,
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
       body: Column(
@@ -620,11 +651,12 @@ class _OrderListScreenState extends State<OrderListScreen> {
                 IconButton(
                   icon:
                       Icon(Icons.chevron_left, color: moradoPrincipal, size: 28),
-                  tooltip: 'Día anterior',
+                  tooltip: l10n.previousDay,
                   onPressed: () => _cambiarDia(-1),
                 ),
                 OutlinedButton.icon(
-                  onPressed: () => _seleccionarFecha(moradoPrincipal, todosLosPedidos),
+                  onPressed: () =>
+                      _seleccionarFecha(moradoPrincipal, todosLosPedidos),
                   icon: Icon(Icons.calendar_today,
                       size: 18, color: moradoPrincipal),
                   label: Text(
@@ -647,7 +679,7 @@ class _OrderListScreenState extends State<OrderListScreen> {
                 IconButton(
                   icon: Icon(Icons.chevron_right,
                       color: moradoPrincipal, size: 28),
-                  tooltip: 'Día siguiente',
+                  tooltip: l10n.nextDay,
                   onPressed: () => _cambiarDia(1),
                 ),
               ],
@@ -672,7 +704,7 @@ class _OrderListScreenState extends State<OrderListScreen> {
                               ),
                               const SizedBox(height: 12),
                               Text(
-                                'No hay pedidos para el $fechaActualStr',
+                                l10n.noOrdersForDate(fechaActualStr),
                                 style: TextStyle(
                                   fontSize: 16,
                                   color: Colors.grey.shade600,
@@ -689,6 +721,7 @@ class _OrderListScreenState extends State<OrderListScreen> {
                         itemCount: pedidosDelDia.length,
                         itemBuilder: (context, index) {
                           return _buildPedidoCard(
+                            l10n,
                             pedidosDelDia[index],
                             moradoPrincipal,
                           );
@@ -706,7 +739,7 @@ class _OrderListScreenState extends State<OrderListScreen> {
                       _mostrarResumenDelDia(pedidosDelDia, moradoPrincipal),
                   icon: Icon(Icons.assessment, color: moradoPrincipal),
                   label: Text(
-                    'Ver Total Pedidos del Día',
+                    l10n.viewDailyTotal,
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../models/order_model.dart';
 import '../viewmodel/auth_viewmodel.dart';
 import '../viewmodel/order_viewmodel.dart';
@@ -76,13 +77,22 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
   }
 
-  String _formatearContacto(String contacto) {
+  String _formatearContacto(AppLocalizations l10n, String contacto) {
     final limpio = contacto.trim();
-    if (limpio.isEmpty) return 'No registrado';
+    if (limpio.isEmpty) return l10n.notRegistered;
     if (limpio.length == 9 && limpio.startsWith('9')) {
       return '+56 9 ${limpio.substring(1)}';
     }
     return limpio;
+  }
+
+  String _traducirTipoMasa(AppLocalizations l10n, String valor) =>
+      valor == 'Horno' ? l10n.bakedDough : l10n.friedDough;
+
+  String _traducirMedida(AppLocalizations l10n, String valor) {
+    if (valor == 'Coctel') return l10n.cocktailSize;
+    if (valor == 'Mediana') return l10n.mediumSize;
+    return l10n.largeSize;
   }
 
   void _mostrarNotificacionSuperior(
@@ -149,6 +159,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     String estadoPagoActual,
     Color moradoPrincipal,
   ) async {
+    final l10n = AppLocalizations.of(context)!;
     late final IconData icono;
     late final Color colorIcono;
     late final String titulo;
@@ -158,25 +169,24 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       if (estadoPagoActual == 'Por pagar') {
         icono = Icons.payments_outlined;
         colorIcono = Colors.black87;
-        titulo = 'Pago pendiente';
-        mensaje = 'Total del pedido: \$${_pedido.total}';
+        titulo = l10n.unpaidStatus;
+        mensaje = 'Total: \$${_pedido.total}';
       } else {
         icono = Icons.check_circle_outline;
         colorIcono = moradoPrincipal;
-        titulo = 'Pedido entregado';
-        mensaje = 'El pedido de ${_pedido.cliente} ya se encuentra pagado.';
+        titulo = l10n.pickedUpStatus;
+        mensaje = '${_pedido.cliente} - ${l10n.paidStatus}';
       }
     } else if (nuevoEstado == 'No retirado') {
       icono = Icons.cancel_outlined;
       colorIcono = Colors.grey.shade700;
-      titulo = 'Pedido abandonado';
-      mensaje =
-          'El pedido de ${_pedido.cliente} ha sido marcado como no retirado.';
+      titulo = l10n.notPickedUpStatus;
+      mensaje = _pedido.cliente;
     } else {
       icono = Icons.schedule;
       colorIcono = moradoPrincipal;
-      titulo = 'Pedido por retirar';
-      mensaje = 'El pedido vuelve a estar en espera de retiro.';
+      titulo = l10n.toPickupStatus;
+      mensaje = _pedido.cliente;
     }
 
     await showDialog<void>(
@@ -208,7 +218,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
             child: Text(
-              'Aceptar',
+              l10n.accept,
               style: TextStyle(
                 color: moradoPrincipal,
                 fontWeight: FontWeight.bold,
@@ -283,7 +293,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       if (!mounted) return;
       setState(() => _procesando = false);
       _mostrarNotificacionSuperior(
-        'No se pudieron guardar los cambios.',
+        'Error',
         icono: Icons.error_outline,
       );
     }
@@ -292,30 +302,31 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Future<void> _confirmarYEliminar(Color colorPrimario) async {
     if (_procesando || _pedido.id == null) return;
 
+    final l10n = AppLocalizations.of(context)!;
     final viewModel = context.read<OrderViewModel>();
 
     final bool? confirmar = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text(
-          'Eliminar Pedido',
-          style: TextStyle(fontWeight: FontWeight.bold),
+        title: Text(
+          l10n.deleteOrder,
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         content: Text(
-          '¿Seguro que deseas eliminar el pedido de ${_pedido.cliente}?',
+          l10n.deleteOrderConfirm(_pedido.cliente),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
             child: Text(
-              'Cancelar',
+              l10n.cancel,
               style: TextStyle(color: Colors.grey.shade700),
             ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
             child: Text(
-              'Eliminar',
+              l10n.delete,
               style: TextStyle(
                 color: colorPrimario,
                 fontWeight: FontWeight.bold,
@@ -339,7 +350,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       if (!mounted) return;
       setState(() => _procesando = false);
       _mostrarNotificacionSuperior(
-        'No se pudo eliminar el pedido.',
+        'Error',
         icono: Icons.error_outline,
       );
     }
@@ -386,11 +397,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   }
 
   Widget _buildBotonPago(
-    String etiqueta,
+    String valorInterno,
+    String etiquetaVisible,
     IconData icono,
     Color moradoPrincipal,
   ) {
-    final bool seleccionado = _estadoPagoSeleccionado == etiqueta;
+    final bool seleccionado = _estadoPagoSeleccionado == valorInterno;
 
     return Expanded(
       child: OutlinedButton.icon(
@@ -398,12 +410,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             ? null
             : () {
                 setState(() {
-                  _estadoPagoSeleccionado = etiqueta;
+                  _estadoPagoSeleccionado = valorInterno;
                 });
               },
         icon: Icon(icono, size: 18),
         label: Text(
-          etiqueta,
+          etiquetaVisible,
           style: const TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.bold,
@@ -426,11 +438,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   }
 
   Widget _buildBotonEntrega(
-    String estado,
+    String valorInterno,
+    String etiquetaVisible,
     IconData icono,
     Color moradoPrincipal,
   ) {
-    final bool seleccionado = _estadoEntregaSeleccionado == estado;
+    final bool seleccionado = _estadoEntregaSeleccionado == valorInterno;
 
     return Expanded(
       child: OutlinedButton(
@@ -438,7 +451,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             ? null
             : () {
                 setState(() {
-                  _estadoEntregaSeleccionado = estado;
+                  _estadoEntregaSeleccionado = valorInterno;
                 });
               },
         style: OutlinedButton.styleFrom(
@@ -459,7 +472,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             Icon(icono, size: 22),
             const SizedBox(height: 4),
             Text(
-              estado,
+              etiquetaVisible,
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -476,6 +489,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final moradoPrincipal =
         theme.appBarTheme.backgroundColor ?? theme.colorScheme.primary;
@@ -491,14 +505,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: const Text(
-            'Detalle del Pedido',
-            style: TextStyle(fontWeight: FontWeight.bold),
+          title: Text(
+            l10n.orderDetailTitle,
+            style: const TextStyle(fontWeight: FontWeight.bold),
           ),
           actions: [
             IconButton(
               icon: const Icon(Icons.edit),
-              tooltip: 'Editar pedido',
+              tooltip: l10n.editOrder,
               onPressed: _procesando ? null : _abrirEdicion,
             ),
           ],
@@ -533,7 +547,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
-                              'Teléfono: ${_formatearContacto(_pedido.contacto)}',
+                              '${l10n.phoneLabel}: ${_formatearContacto(l10n, _pedido.contacto)}',
                               style: TextStyle(
                                 fontSize: 14,
                                 color: Colors.grey.shade800,
@@ -551,7 +565,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 children: [
                   Expanded(
                     child: _buildCampoRecuadro(
-                      'Fecha',
+                      l10n.dateLabel,
                       _pedido.fecha,
                       fontSize: 15,
                     ),
@@ -559,7 +573,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: _buildCampoRecuadro(
-                      'Hora',
+                      l10n.timeLabel,
                       '${_pedido.hora} hrs',
                       fontSize: 15,
                     ),
@@ -570,17 +584,23 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               Row(
                 children: [
                   Expanded(
-                    child: _buildCampoRecuadro('Tipo de masa', _pedido.tipoMasa),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _buildCampoRecuadro('Medida', _pedido.medidaMasa),
+                    child: _buildCampoRecuadro(
+                      l10n.doughTypeField,
+                      _traducirTipoMasa(l10n, _pedido.tipoMasa),
+                    ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: _buildCampoRecuadro(
-                      'Cantidad',
-                      '${_pedido.cantidad} unid.',
+                      l10n.sizeField,
+                      _traducirMedida(l10n, _pedido.medidaMasa),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _buildCampoRecuadro(
+                      l10n.quantityField,
+                      '${_pedido.cantidad}',
                     ),
                   ),
                 ],
@@ -597,11 +617,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   ),
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.only(left: 4, bottom: 8),
+              Padding(
+                padding: const EdgeInsets.only(left: 4, bottom: 8),
                 child: Text(
-                  'ESTADO DEL PAGO',
-                  style: TextStyle(
+                  l10n.paymentStatusSection,
+                  style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
                     color: Colors.black87,
@@ -612,23 +632,25 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 children: [
                   _buildBotonPago(
                     'Por pagar',
+                    l10n.unpaidStatus,
                     Icons.money_off,
                     moradoPrincipal,
                   ),
                   const SizedBox(width: 10),
                   _buildBotonPago(
                     'Pagado',
+                    l10n.paidStatus,
                     Icons.payments_outlined,
                     moradoPrincipal,
                   ),
                 ],
               ),
               const SizedBox(height: 20),
-              const Padding(
-                padding: EdgeInsets.only(left: 4, bottom: 8),
+              Padding(
+                padding: const EdgeInsets.only(left: 4, bottom: 8),
                 child: Text(
-                  'ESTADO DE ENTREGA',
-                  style: TextStyle(
+                  l10n.deliveryStatusSection,
+                  style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
                     color: Colors.black87,
@@ -639,18 +661,21 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 children: [
                   _buildBotonEntrega(
                     'Por retirar',
+                    l10n.toPickupStatus,
                     Icons.schedule,
                     moradoPrincipal,
                   ),
                   const SizedBox(width: 10),
                   _buildBotonEntrega(
                     'Retirado',
+                    l10n.pickedUpStatus,
                     Icons.shopping_bag_outlined,
                     moradoPrincipal,
                   ),
                   const SizedBox(width: 10),
                   _buildBotonEntrega(
                     'No retirado',
+                    l10n.notPickedUpStatus,
                     Icons.close,
                     moradoPrincipal,
                   ),
@@ -672,7 +697,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            'Agendado por: ${_pedido.creadoPor}',
+                            l10n.scheduledBy(_pedido.creadoPor),
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
@@ -695,7 +720,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
-                              'Editado por: ${_pedido.editadoPor}',
+                              l10n.editedBy(_pedido.editadoPor!),
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.bold,
@@ -717,9 +742,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       ? null
                       : () => _guardarCambiosEstado(moradoPrincipal),
                   icon: const Icon(Icons.save_outlined),
-                  label: const Text(
-                    'Guardar Cambios',
-                    style: TextStyle(
+                  label: Text(
+                    l10n.saveChanges,
+                    style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
                     ),
@@ -739,9 +764,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       ? null
                       : () => _confirmarYEliminar(moradoPrincipal),
                   icon: const Icon(Icons.delete_outline),
-                  label: const Text(
-                    'Eliminar Pedido',
-                    style: TextStyle(
+                  label: Text(
+                    l10n.deleteOrder,
+                    style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
                     ),

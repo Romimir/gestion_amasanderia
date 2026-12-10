@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:gestion_amasanderia/l10n/app_localizations.dart';
 import 'package:gestion_amasanderia/screens/order_from_screen.dart';
 import 'package:gestion_amasanderia/screens/order_list_screen.dart';
 import 'package:gestion_amasanderia/screens/qa_feedback_screen.dart';
 import 'package:gestion_amasanderia/viewmodel/auth_viewmodel.dart';
+import 'package:gestion_amasanderia/viewmodel/locale_viewmodel.dart';
 import 'package:provider/provider.dart';
 
 class DashboardScreen extends StatelessWidget {
@@ -10,7 +12,9 @@ class DashboardScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final nombreEmpleado = context.watch<AuthViewModel>().nombreEmpleado;
+    final localeViewModel = context.watch<LocaleViewModel>();
     final theme = Theme.of(context);
     final moradoPrincipal =
         theme.appBarTheme.backgroundColor ?? theme.colorScheme.primary;
@@ -18,16 +22,28 @@ class DashboardScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
-        title: const Text(
-          'Gestión de Pedidos',
-          style: TextStyle(fontWeight: FontWeight.bold),
+        title: Text(
+          l10n.orderManagement,
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
+        actions: [
+          TextButton.icon(
+            onPressed: localeViewModel.alternarIdioma,
+            icon: const Icon(Icons.language, color: Colors.white, size: 20),
+            label: Text(
+              localeViewModel.locale.languageCode.toUpperCase(),
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
       ),
       drawer: Drawer(
         backgroundColor: Colors.white,
         child: Column(
           children: [
-            // Cabecera morada de borde a borde
             Container(
               width: double.infinity,
               color: moradoPrincipal,
@@ -46,10 +62,10 @@ class DashboardScreen extends StatelessWidget {
                             fit: BoxFit.contain,
                           ),
                           const SizedBox(width: 12),
-                          const Expanded(
+                          Expanded(
                             child: Text(
-                              'Amasandería La Lela',
-                              style: TextStyle(
+                              l10n.bakeryBrand,
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 19,
                                 fontWeight: FontWeight.bold,
@@ -84,9 +100,9 @@ class DashboardScreen extends StatelessWidget {
                 Icons.receipt_long_outlined,
                 color: moradoPrincipal,
               ),
-              title: const Text(
-                'Gestión de Pedidos',
-                style: TextStyle(
+              title: Text(
+                l10n.orderManagement,
+                style: const TextStyle(
                   color: Colors.black,
                   fontWeight: FontWeight.w600,
                 ),
@@ -100,9 +116,9 @@ class DashboardScreen extends StatelessWidget {
                 Icons.fact_check_outlined,
                 color: moradoPrincipal,
               ),
-              title: const Text(
-                'Evaluar App (QA)',
-                style: TextStyle(
+              title: Text(
+                l10n.evaluateAppQa,
+                style: const TextStyle(
                   color: Colors.black,
                   fontWeight: FontWeight.w600,
                 ),
@@ -117,8 +133,23 @@ class DashboardScreen extends StatelessWidget {
                 );
               },
             ),
+            ListTile(
+              leading: Icon(
+                Icons.language,
+                color: moradoPrincipal,
+              ),
+              title: Text(
+                '${l10n.language}: ${localeViewModel.locale.languageCode == 'es' ? 'Español' : 'English'}',
+                style: const TextStyle(
+                  color: Colors.black,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              onTap: () {
+                localeViewModel.alternarIdioma();
+              },
+            ),
             const Spacer(),
-            // Botón de cerrar sesión anclado al fondo
             Container(
               width: double.infinity,
               color: moradoPrincipal,
@@ -126,9 +157,9 @@ class DashboardScreen extends StatelessWidget {
                 top: false,
                 child: ListTile(
                   leading: const Icon(Icons.logout, color: Colors.white),
-                  title: const Text(
-                    'Cerrar sesión',
-                    style: TextStyle(
+                  title: Text(
+                    l10n.logout,
+                    style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.bold,
                     ),
@@ -156,7 +187,7 @@ class DashboardScreen extends StatelessWidget {
               ),
               const SizedBox(height: 24),
               Text(
-                '¡Bienvenido, $nombreEmpleado!',
+                l10n.welcomeUser(nombreEmpleado),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 26,
@@ -178,9 +209,9 @@ class DashboardScreen extends StatelessWidget {
                     );
                   },
                   icon: const Icon(Icons.edit_document),
-                  label: const Text(
-                    'Agendar Pedido',
-                    style: TextStyle(
+                  label: Text(
+                    l10n.scheduleOrder,
+                    style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                     ),
@@ -201,9 +232,9 @@ class DashboardScreen extends StatelessWidget {
                     );
                   },
                   icon: const Icon(Icons.calendar_today),
-                  label: const Text(
-                    'Ver Pedidos',
-                    style: TextStyle(
+                  label: Text(
+                    l10n.viewOrders,
+                    style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                     ),

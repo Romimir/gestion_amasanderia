@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../models/order_model.dart';
 import '../viewmodel/order_viewmodel.dart';
 import 'package:gestion_amasanderia/viewmodel/auth_viewmodel.dart';
@@ -117,11 +118,23 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
     return 220;
   }
 
-  String _getDiametro(String medidaMasa) {
-    if (medidaMasa == 'Coctel') return '11 cm de diametro';
-    if (medidaMasa == 'Mediana') return '15 cm de diametro';
-    return '20 cm de diametro';
+  String _getDiametro(AppLocalizations l10n, String medidaMasa) {
+    if (medidaMasa == 'Coctel') return l10n.diameterText(11);
+    if (medidaMasa == 'Mediana') return l10n.diameterText(15);
+    return l10n.diameterText(20);
   }
+
+  String _traducirTipoMasa(AppLocalizations l10n, String valor) =>
+      valor == 'Horno' ? l10n.bakedDough : l10n.friedDough;
+
+  String _traducirMedida(AppLocalizations l10n, String valor) {
+    if (valor == 'Coctel') return l10n.cocktailSize;
+    if (valor == 'Mediana') return l10n.mediumSize;
+    return l10n.largeSize;
+  }
+
+  String _traducirPago(AppLocalizations l10n, String valor) =>
+      valor == 'Pagado' ? l10n.paidStatus : l10n.unpaidStatus;
 
   void _incrementarCantidad() {
     int actual = int.tryParse(_cantidadController.text) ?? 0;
@@ -209,6 +222,7 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
 
   Future<void> _seleccionarFecha(
       BuildContext context, Color colorPrimario) async {
+    final l10n = AppLocalizations.of(context)!;
     final DateTime hoy = DateTime.now();
     final DateTime hoySinHora = DateTime(hoy.year, hoy.month, hoy.day);
     final DateTime fechaInicial = _fechaSeleccionada ?? hoySinHora;
@@ -247,10 +261,10 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
                     ),
                     child: Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text(
-                            'Seleccionar fecha de retiro',
-                            style: TextStyle(
+                            l10n.selectPickupDate,
+                            style: const TextStyle(
                               color: Colors.white,
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
@@ -259,7 +273,7 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
                         ),
                         IconButton(
                           icon: const Icon(Icons.close, color: Colors.white),
-                          tooltip: 'Cerrar',
+                          tooltip: l10n.close,
                           onPressed: () => Navigator.pop(dialogContext),
                         ),
                       ],
@@ -297,12 +311,13 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
 
   Future<void> _seleccionarHora(
       BuildContext context, Color colorPrimario) async {
+    final l10n = AppLocalizations.of(context)!;
     final TimeOfDay? horaElegida = await showTimePicker(
       context: context,
       initialTime: _horaSeleccionada ?? const TimeOfDay(hour: 10, minute: 0),
-      helpText: 'Horario de retiro: 10:00 a 20:00 hrs',
-      cancelText: 'Cancelar',
-      confirmText: 'Aceptar',
+      helpText: l10n.pickupHoursHelp,
+      cancelText: l10n.cancel,
+      confirmText: l10n.accept,
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
@@ -327,7 +342,7 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
 
       if (!dentroDeHorario) {
         _mostrarNotificacionSuperior(
-          'Horario no disponible. Solo se agendan pedidos entre 10:00 y 20:00 hrs.',
+          l10n.outOfHoursError,
           icono: Icons.access_time_filled,
         );
         return;
@@ -346,26 +361,27 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
   Future<void> _guardarPedido(int cantidad, int totalMasas) async {
     if (_guardando) return;
 
+    final l10n = AppLocalizations.of(context)!;
     final bool formularioValido = _formKey.currentState!.validate();
     final List<String> faltantes = [];
 
     if (_clienteController.text.trim().isEmpty) {
-      faltantes.add('Nombre del cliente');
+      faltantes.add(l10n.clientName);
     }
     if (_fechaController.text.isEmpty) {
-      faltantes.add('Fecha');
+      faltantes.add(l10n.dateLabel);
     }
     if (_horaController.text.isEmpty) {
-      faltantes.add('Hora');
+      faltantes.add(l10n.timeLabel);
     }
     if (cantidad <= 0) {
-      faltantes.add('Cantidad de masas');
+      faltantes.add(l10n.quantityField);
     }
 
     if (!formularioValido || faltantes.isNotEmpty) {
       final String mensaje = faltantes.isNotEmpty
-          ? 'No se puede guardar el pedido. Faltan datos: ${faltantes.join(' - ')}.'
-          : 'No se puede guardar el pedido. El teléfono debe tener 8 dígitos.';
+          ? '${l10n.saveOrder}: ${faltantes.join(' - ')}.'
+          : '8 digits required';
 
       _mostrarNotificacionSuperior(
         mensaje,
@@ -468,13 +484,16 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
     );
   }
 
-  Widget _buildTamanoOption(String medida) {
+  Widget _buildTamanoOption(AppLocalizations l10n, String medida) {
     int precio = _getPrecioUnidad(_tipoMasa, medida);
-    String descripcion = _getDiametro(medida);
+    String descripcion = _getDiametro(l10n, medida);
 
     return RadioListTile<String>(
-      title: Text(medida, style: const TextStyle(fontWeight: FontWeight.bold)),
-      subtitle: Text('$descripcion\nPrecio: \$$precio c/u'),
+      title: Text(
+        _traducirMedida(l10n, medida),
+        style: const TextStyle(fontWeight: FontWeight.bold),
+      ),
+      subtitle: Text('$descripcion\n${l10n.unitPriceText(precio)}'),
       value: medida,
     );
   }
@@ -509,6 +528,7 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     int cantidad = int.tryParse(_cantidadController.text) ?? 0;
     int precioUnidad = _getPrecioUnidad(_tipoMasa, _medidaMasa);
     int totalMasas = cantidad * precioUnidad;
@@ -523,24 +543,25 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
 
     String retiroResumen = '';
     if (_fechaController.text.isNotEmpty && _horaController.text.isNotEmpty) {
-      retiroResumen = '${_fechaController.text} a las ${_horaController.text} hrs';
+      retiroResumen = '${_fechaController.text} - ${_horaController.text} hrs';
     } else if (_fechaController.text.isNotEmpty) {
       retiroResumen = _fechaController.text;
     } else if (_horaController.text.isNotEmpty) {
       retiroResumen = '${_horaController.text} hrs';
     }
 
-    final String encargoResumen =
-        cantidad > 0 ? '$cantidad masas de $_tipoMasa - $_medidaMasa' : '';
+    final String encargoResumen = cantidad > 0
+        ? '$cantidad x ${_traducirTipoMasa(l10n, _tipoMasa)} - ${_traducirMedida(l10n, _medidaMasa)}'
+        : '';
 
     final String subtotalResumen = cantidad > 0
-        ? '\$${totalMasas.toStringAsFixed(0)} - $_estadoPago'
+        ? '\$${totalMasas.toStringAsFixed(0)} - ${_traducirPago(l10n, _estadoPago)}'
         : '';
 
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          _esEdicion ? 'Editar Pedido' : 'Nuevo Pedido',
+          _esEdicion ? l10n.editOrder : l10n.newOrder,
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
@@ -550,7 +571,7 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
           key: _formKey,
           child: ListView(
             children: [
-              _buildSectionTitle('DATOS DEL CLIENTE'),
+              _buildSectionTitle(l10n.clientDataSection),
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
@@ -558,16 +579,16 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
                     children: [
                       TextFormField(
                         controller: _clienteController,
-                        decoration: const InputDecoration(
-                          labelText: 'Nombre del cliente',
-                          hintText: 'Obligatorio',
+                        decoration: InputDecoration(
+                          labelText: l10n.clientName,
+                          hintText: l10n.requiredHint,
                           floatingLabelBehavior: FloatingLabelBehavior.always,
-                          border: OutlineInputBorder(),
-                          prefixIcon: Icon(Icons.person),
+                          border: const OutlineInputBorder(),
+                          prefixIcon: const Icon(Icons.person),
                         ),
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
-                            return 'Por favor ingresa el nombre';
+                            return l10n.enterNameError;
                           }
                           return null;
                         },
@@ -581,17 +602,17 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
                         inputFormatters: [
                           FilteringTextInputFormatter.digitsOnly,
                         ],
-                        decoration: const InputDecoration(
-                          labelText: 'Teléfono',
-                          hintText: 'Opcional',
+                        decoration: InputDecoration(
+                          labelText: l10n.phoneLabel,
+                          hintText: l10n.optionalHint,
                           floatingLabelBehavior: FloatingLabelBehavior.always,
-                          border: OutlineInputBorder(),
+                          border: const OutlineInputBorder(),
                           counterText: '',
-                          prefixIconConstraints: BoxConstraints(
+                          prefixIconConstraints: const BoxConstraints(
                             minWidth: 0,
                             minHeight: 0,
                           ),
-                          prefixIcon: Padding(
+                          prefixIcon: const Padding(
                             padding: EdgeInsets.only(left: 12, right: 4),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -612,8 +633,7 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
                         validator: (value) {
                           if (value == null || value.isEmpty) return null;
                           if (value.length != 8) {
-                            final int faltan = 8 - value.length;
-                            return 'Ingresa 8 dígitos, faltan $faltan ${faltan == 1 ? "dígito" : "dígitos"}';
+                            return '8 digits';
                           }
                           return null;
                         },
@@ -624,7 +644,7 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
               ),
               const SizedBox(height: 16),
 
-              _buildSectionTitle('FECHA Y HORA DE RETIRO'),
+              _buildSectionTitle(l10n.pickupDateTimeSection),
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
@@ -637,14 +657,14 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
                           readOnly: true,
                           onTap: () =>
                               _seleccionarFecha(context, moradoPrincipal),
-                          decoration: const InputDecoration(
-                            labelText: 'Fecha',
+                          decoration: InputDecoration(
+                            labelText: l10n.dateLabel,
                             hintText: 'dd/mm/aaaa',
-                            border: OutlineInputBorder(),
-                            prefixIcon: Icon(Icons.calendar_today),
+                            border: const OutlineInputBorder(),
+                            prefixIcon: const Icon(Icons.calendar_today),
                           ),
                           validator: (value) => value == null || value.isEmpty
-                              ? 'Falta fecha'
+                              ? l10n.missingDateError
                               : null,
                         ),
                       ),
@@ -656,14 +676,15 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
                           readOnly: true,
                           onTap: () =>
                               _seleccionarHora(context, moradoPrincipal),
-                          decoration: const InputDecoration(
-                            labelText: 'Hora',
+                          decoration: InputDecoration(
+                            labelText: l10n.timeLabel,
                             hintText: '10:00 - 20:00',
-                            border: OutlineInputBorder(),
-                            prefixIcon: Icon(Icons.access_time),
+                            border: const OutlineInputBorder(),
+                            prefixIcon: const Icon(Icons.access_time),
                           ),
-                          validator: (value) =>
-                              value == null || value.isEmpty ? 'Falta hora' : null,
+                          validator: (value) => value == null || value.isEmpty
+                              ? l10n.missingTimeError
+                              : null,
                         ),
                       ),
                     ],
@@ -672,16 +693,16 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
               ),
               const SizedBox(height: 16),
 
-              _buildSectionTitle('DETALLES DEL PRODUCTO'),
+              _buildSectionTitle(l10n.productDetailsSection),
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Tipo de masa:',
-                        style: TextStyle(fontWeight: FontWeight.bold),
+                      Text(
+                        l10n.doughTypeLabel,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       RadioGroup<String>(
                         groupValue: _tipoMasa,
@@ -694,18 +715,20 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
                           children: [
                             Expanded(
                               child: RadioListTile<String>(
-                                title: const Text(
-                                  'Frita',
-                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                title: Text(
+                                  l10n.friedDough,
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.bold),
                                 ),
                                 value: 'Frita',
                               ),
                             ),
                             Expanded(
                               child: RadioListTile<String>(
-                                title: const Text(
-                                  'Horno',
-                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                title: Text(
+                                  l10n.bakedDough,
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.bold),
                                 ),
                                 value: 'Horno',
                               ),
@@ -714,9 +737,9 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
                         ),
                       ),
                       const Divider(),
-                      const Text(
-                        'Tamaño:',
-                        style: TextStyle(fontWeight: FontWeight.bold),
+                      Text(
+                        l10n.sizeLabel,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       RadioGroup<String>(
                         groupValue: _medidaMasa,
@@ -727,16 +750,16 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
                         },
                         child: Column(
                           children: [
-                            _buildTamanoOption('Grande'),
-                            _buildTamanoOption('Mediana'),
-                            _buildTamanoOption('Coctel'),
+                            _buildTamanoOption(l10n, 'Grande'),
+                            _buildTamanoOption(l10n, 'Mediana'),
+                            _buildTamanoOption(l10n, 'Coctel'),
                           ],
                         ),
                       ),
                       const Divider(),
-                      const Text(
-                        'Cantidad:',
-                        style: TextStyle(fontWeight: FontWeight.bold),
+                      Text(
+                        l10n.quantityLabel,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 8),
                       Row(
@@ -795,7 +818,7 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
               ),
               const SizedBox(height: 16),
 
-              _buildSectionTitle('ESTADO DE PAGO'),
+              _buildSectionTitle(l10n.paymentStatusSection),
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
@@ -806,14 +829,14 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
                         setState(() => _estadoPago = value);
                       }
                     },
-                    child: const Column(
+                    child: Column(
                       children: [
                         RadioListTile<String>(
-                          title: Text('Por pagar'),
+                          title: Text(l10n.unpaidStatus),
                           value: 'Por pagar',
                         ),
                         RadioListTile<String>(
-                          title: Text('Pagado'),
+                          title: Text(l10n.paidStatus),
                           value: 'Pagado',
                         ),
                       ],
@@ -835,7 +858,7 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
                   children: [
                     Center(
                       child: Text(
-                        'DETALLES DEL PEDIDO',
+                        l10n.orderSummaryTitle,
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
@@ -845,14 +868,14 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    _buildDetalleFila('Cliente', nombreResumen),
-                    _buildDetalleFila('Retiro', retiroResumen),
-                    _buildDetalleFila('Encargo', encargoResumen),
-                    _buildDetalleFila('Subtotal', subtotalResumen),
+                    _buildDetalleFila(l10n.clientField, nombreResumen),
+                    _buildDetalleFila(l10n.pickupField, retiroResumen),
+                    _buildDetalleFila(l10n.orderField, encargoResumen),
+                    _buildDetalleFila(l10n.subtotalField, subtotalResumen),
                     const Divider(),
                     Center(
                       child: Text(
-                        'TOTAL A PAGAR AL RETIRAR: \$${totalAPagar.toStringAsFixed(0)}',
+                        l10n.totalToPayOnPickup(totalAPagar),
                         style: TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.bold,
@@ -873,8 +896,8 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
                 icon: const Icon(Icons.save),
                 label: Text(
                   _guardando
-                      ? 'Guardando...'
-                      : (_esEdicion ? 'Guardar Cambios' : 'Guardar Pedido'),
+                      ? l10n.saving
+                      : (_esEdicion ? l10n.saveChanges : l10n.saveOrder),
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
